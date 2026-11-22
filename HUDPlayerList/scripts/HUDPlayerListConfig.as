@@ -1,5 +1,6 @@
 package
 {
+   import flash.utils.*;
    import utils.*;
    
    public class HUDPlayerListConfig
@@ -173,6 +174,11 @@ package
             {
                config.HUDModesState = STATE_HIDDEN;
             }
+         }
+         config.HUDModesMap = new Dictionary();
+         for each(var mode in config.HUDModes)
+         {
+            config.HUDModesMap[mode] = true;
          }
          _config = config;
          return _config;

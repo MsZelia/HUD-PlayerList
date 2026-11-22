@@ -189,13 +189,13 @@ package
       
       private var MapMenuData:*;
       
-      private var vendorData:* = {};
+      private var vendorData:* = new Dictionary();
       
-      private var campMarkers:* = {};
+      private var campMarkers:* = new Dictionary();
       
       private var playerPosition:*;
       
-      private var visitedCamps:* = {};
+      private var visitedCamps:* = new Dictionary();
       
       private var _players:Array;
       
@@ -229,9 +229,9 @@ package
       
       private var toggleVendors:Boolean = false;
       
-      private var lastLevelData:* = {};
+      private var lastLevelData:* = new Dictionary();
       
-      private var isKeyDownDetected:Object = {};
+      private var isKeyDownDetected:* = new Dictionary();
       
       public function HUDPlayerList()
       {
@@ -502,7 +502,7 @@ package
          var i:int;
          try
          {
-            vendors = {};
+            vendors = new Dictionary();
             i = 0;
             while(i < event.data.recentActivities.length)
             {
@@ -1162,7 +1162,7 @@ package
          }
          var textToDisplay:String = format;
          var hasData:Boolean = false;
-         for each(cat in VENDING_CATEGORY_NAMES)
+         for each(var cat in VENDING_CATEGORY_NAMES)
          {
             if(textToDisplay.indexOf(cat) != -1)
             {
@@ -1186,6 +1186,8 @@ package
          var dataField:String;
          var parts:Array;
          var d:int;
+         var m:*;
+         var v:*;
          try
          {
             t1 = Number(getTimer());
@@ -1282,7 +1284,7 @@ package
       
       public function getPlayers() : Array
       {
-         var existingPlayers:Object = {};
+         var existingPlayers:* = new Dictionary();
          if(!this.AccountInfoData.data || !this.CharacterInfoData.data)
          {
             return [];
@@ -1290,10 +1292,10 @@ package
          this._textChatUsers = this.getTextChatUserList();
          var players:Array = [];
          var playerName:String = "";
-         var _campMarkers:* = {};
+         var _campMarkers:* = new Dictionary();
          if(this.MapMenuData && this.MapMenuData.data && this.MapMenuData.data.MarkerData)
          {
-            for each(marker in this.MapMenuData.data.MarkerData)
+            for each(var marker in this.MapMenuData.data.MarkerData)
             {
                if(marker.playerLevel > 0)
                {
@@ -1351,7 +1353,7 @@ package
                      }
                   }
                }
-               else if(marker.markerType == PLAYER_LOCAL)
+               else if(!marker.text && marker.markerType == PLAYER_LOCAL)
                {
                   players.push({
                      "name":this.AccountInfoData.data.name,
@@ -1372,9 +1374,9 @@ package
          this.campMarkers = _campMarkers;
          if(this.PublicTeamsData && this.PublicTeamsData.data && this.PublicTeamsData.data.publicTeams)
          {
-            for each(team in this.PublicTeamsData.data.publicTeams)
+            for each(var team in this.PublicTeamsData.data.publicTeams)
             {
-               for each(member in team.members)
+               for each(var member in team.members)
                {
                   if(member.playerName.length > 0)
                   {
@@ -1462,9 +1464,9 @@ package
          {
             if(config.HUDModesState == HUDPlayerListConfig.STATE_HIDDEN)
             {
-               return this.isInMainMenu ? config.HUDModes.indexOf(MAIN_MENU) == -1 : config.HUDModes.indexOf(this.HUDModeData.data.hudMode) == -1;
+               return this.isInMainMenu ? !config.HUDModesMap[MAIN_MENU] : !config.HUDModesMap[this.HUDModeData.data.hudMode];
             }
-            return this.isInMainMenu ? config.HUDModes.indexOf(MAIN_MENU) != -1 : config.HUDModes.indexOf(this.HUDModeData.data.hudMode) != -1;
+            return this.isInMainMenu ? config.HUDModesMap[MAIN_MENU] : config.HUDModesMap[this.HUDModeData.data.hudMode];
          }
          return true;
       }
