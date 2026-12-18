@@ -203,6 +203,8 @@ package
       
       private var textChatUsers:* = {};
       
+      private var friends:* = {};
+      
       private var players_tf:Array = [];
       
       private var players_index:int = 0;
@@ -232,6 +234,8 @@ package
       private var toggleVendors:Boolean = false;
       
       private var lastLevelData:* = new Dictionary();
+      
+      private var lastPositionData:* = new Dictionary();
       
       private var isKeyDownDetected:* = new Dictionary();
       
@@ -302,6 +306,7 @@ package
             {
                this.isInMainMenu = false;
                BSUIDataManager.Subscribe("HUDModeData",this.updateVisibility);
+               BSUIDataManager.Subscribe("FriendsListDataCold",this.onFriendsListDataUpdate);
                this.hudTools = new SharedHUDTools(MOD_NAME);
                this.hudTools.RegisterMenu(this.onBuildMenu,this.onSelectMenu);
                this.topLevel.addEventListener("TextChat::ChatPlayerData",this.updateServerPlayers);
@@ -311,6 +316,7 @@ package
                this.isHudMenu = false;
                BSUIDataManager.Subscribe("MenuStackData",this.updateIsMainMenu);
                BSUIDataManager.Subscribe("HUDModeData",this.updateVisibility);
+               BSUIDataManager.Subscribe("FriendsListDataCold",this.onFriendsListDataUpdate);
                stage.addEventListener(KeyboardEvent.KEY_DOWN,this.keyDownHandler,false,0,true);
                stage.addEventListener(KeyboardEvent.KEY_UP,this.keyUpHandler,false,0,true);
             }
@@ -332,6 +338,7 @@ package
          BSUIDataManager.Unsubscribe("MenuStackData",this.updateIsMainMenu);
          BSUIDataManager.Unsubscribe("RecentActivitiesData",this.onRecentActivitiesDataUpdate);
          BSUIDataManager.Unsubscribe("HUDModeData",this.updateVisibility);
+         BSUIDataManager.Unsubscribe("FriendsListDataCold",this.onFriendsListDataUpdate);
          if(this.topLevel)
          {
             this.topLevel.removeEventListener("TextChat::ChatPlayerData",this.updateServerPlayers);
@@ -480,8 +487,10 @@ package
       
       private function updateIsMainMenu(event:FromClientDataEvent) : void
       {
+         var prevIsInMainMenu:Boolean;
          try
          {
+            prevIsInMainMenu = this.isInMainMenu;
             this.isInMainMenu = Boolean(event) && Boolean(event.data) && Boolean(event.data.menuStackA) && Boolean(event.data.menuStackA.some(function(x:*):*
             {
                return x.menuName == MAIN_MENU;
@@ -490,6 +499,10 @@ package
             {
                this.maxServerPlayers = 0;
                this._players = [];
+            }
+            else if(prevIsInMainMenu)
+            {
+               this.maxServerPlayers = 0;
             }
          }
          catch(e:Error)
@@ -504,6 +517,26 @@ package
             this.visible = !this.forceHide && Boolean(this.isValidHUDMode() ^ this.toggleVisibility);
          }
          catch(e:Error)
+         {
+         }
+      }
+      
+      private function onFriendsListDataUpdate(event:*) : void
+      {
+         var i:int;
+         try
+         {
+            if(event && event.data && event.data.players)
+            {
+               i = 0;
+               while(i < event.data.players.length)
+               {
+                  this.friends[event.data.players[i].name] = event.data.players[i].isFriend;
+                  i++;
+               }
+            }
+         }
+         catch(e:*)
          {
          }
       }
@@ -1038,8 +1071,16 @@ package
             {
                var textToDisplay:String = this.formatPlayer(player);
                textToDisplay = textToDisplay.replace(STRING_NAME,player.name).replace(STRING_TYPE,player.type).replace(STRING_LEVEL,player.level);
-               var yDiff:Number = player.y - playerPosition.y;
-               var xDiff:Number = player.x - playerPosition.x;
+               if(player.x == 0 && player.y == 0)
+               {
+                  var yDiff:Number = 0;
+                  var xDiff:Number = 0;
+               }
+               else
+               {
+                  yDiff = player.y - playerPosition.y;
+                  xDiff = player.x - playerPosition.x;
+               }
                var distance:int = getDistance(xDiff,yDiff);
                var angle:Number = Math.atan2(yDiff,xDiff);
                var direction:String = getDirection(angle);
@@ -1337,6 +1378,13 @@ package
                      existingPlayers[playerName] = players.length - 1;
                   }
                   lastLevelData[playerName] = marker.playerLevel;
+                  if(marker.x != 0 || marker.y != 0)
+                  {
+                     lastPositionData[playerName] = {
+                        "x":marker.x,
+                        "y":marker.y
+                     };
+                  }
                }
                else if(marker.owningPlayerName && marker.markerType == CAMP_MARKER)
                {
@@ -1350,7 +1398,10 @@ package
                            "type":IS_HIDDEN,
                            "level":lastLevelData[playerName] || 0,
                            "bounty":0,
-                           "isTextChatUser":(playerName.length > 0 ? isTextChatUser(playerName) : false)
+                           "isFriend":friends[playerName],
+                           "isTextChatUser":(playerName.length > 0 ? isTextChatUser(playerName) : false),
+                           "x":(lastPositionData[playerName] ? lastPositionData[playerName].x : 0),
+                           "y":(lastPositionData[playerName] ? lastPositionData[playerName].y : 0)
                         });
                         existingPlayers[playerName] = players.length - 1;
                      }
@@ -1371,6 +1422,8 @@ package
                      "type":marker.markerType,
                      "level":this.CharacterInfoData.data.level,
                      "bounty":this.CharacterInfoData.data.bounty,
+                     "isFriend":false,
+                     "isTextChatUser":false,
                      "x":marker.x,
                      "y":marker.y
                   });
@@ -1398,7 +1451,10 @@ package
                            "type":IS_HIDDEN,
                            "level":member.playerLvl,
                            "bounty":0,
-                           "isTextChatUser":(member.playerName.length > 0 ? isTextChatUser(member.playerName) : false)
+                           "isFriend":friends[member.playerName],
+                           "isTextChatUser":(member.playerName.length > 0 ? isTextChatUser(member.playerName) : false),
+                           "x":(lastPositionData[member.playerName] ? lastPositionData[member.playerName].x : 0),
+                           "y":(lastPositionData[member.playerName] ? lastPositionData[member.playerName].y : 0)
                         });
                         lastLevelData[member.playerName] = member.playerLvl;
                         existingPlayers[member.playerName] = players.length - 1;
