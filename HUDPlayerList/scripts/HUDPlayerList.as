@@ -1359,7 +1359,7 @@ package
                      currentPlayer.level = marker.playerLevel;
                      currentPlayer.bounty = marker.bounty;
                      currentPlayer.isFriend = marker.isFriend;
-                     currentPlayer.isTextChatUser = playerName.length > 0 ? isTextChatUser(playerName) : false;
+                     currentPlayer.isTextChatUser = isTextChatUser(playerName);
                      currentPlayer.x = marker.x;
                      currentPlayer.y = marker.y;
                   }
@@ -1371,7 +1371,7 @@ package
                         "level":marker.playerLevel,
                         "bounty":marker.bounty,
                         "isFriend":marker.isFriend,
-                        "isTextChatUser":(playerName.length > 0 ? isTextChatUser(playerName) : false),
+                        "isTextChatUser":isTextChatUser(playerName),
                         "x":marker.x,
                         "y":marker.y
                      });
@@ -1399,7 +1399,7 @@ package
                            "level":lastLevelData[playerName] || 0,
                            "bounty":0,
                            "isFriend":friends[playerName],
-                           "isTextChatUser":(playerName.length > 0 ? isTextChatUser(playerName) : false),
+                           "isTextChatUser":isTextChatUser(playerName),
                            "x":(lastPositionData[playerName] ? lastPositionData[playerName].x : 0),
                            "y":(lastPositionData[playerName] ? lastPositionData[playerName].y : 0)
                         });
@@ -1452,7 +1452,7 @@ package
                            "level":member.playerLvl,
                            "bounty":0,
                            "isFriend":friends[member.playerName],
-                           "isTextChatUser":(member.playerName.length > 0 ? isTextChatUser(member.playerName) : false),
+                           "isTextChatUser":isTextChatUser(member.playerName),
                            "x":(lastPositionData[member.playerName] ? lastPositionData[member.playerName].x : 0),
                            "y":(lastPositionData[member.playerName] ? lastPositionData[member.playerName].y : 0)
                         });
@@ -1469,7 +1469,7 @@ package
       
       public function isTextChatUser(name:String) : Boolean
       {
-         if(name == this.AccountInfoData.data.name)
+         if(name.length == 0 || name == this.AccountInfoData.data.name)
          {
             return false;
          }
