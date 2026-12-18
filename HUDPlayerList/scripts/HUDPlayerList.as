@@ -201,7 +201,7 @@ package
       
       private var _playerCount:int;
       
-      private var _textChatUsers:Array;
+      private var textChatUsers:* = {};
       
       private var players_tf:Array = [];
       
@@ -215,7 +215,9 @@ package
       
       private var maxServerPlayers:uint = 0;
       
-      private var textChat:*;
+      private var textChat:* = null;
+      
+      private var isTextChat:* = null;
       
       private var isHudMenu:Boolean = true;
       
@@ -302,6 +304,7 @@ package
                BSUIDataManager.Subscribe("HUDModeData",this.updateVisibility);
                this.hudTools = new SharedHUDTools(MOD_NAME);
                this.hudTools.RegisterMenu(this.onBuildMenu,this.onSelectMenu);
+               this.topLevel.addEventListener("TextChat::ChatPlayerData",this.updateServerPlayers);
             }
             else
             {
@@ -325,10 +328,14 @@ package
       
       public function removedFromStageHandler(param1:Event) : *
       {
+         removeEventListener(Event.REMOVED_FROM_STAGE,this.removedFromStageHandler);
          BSUIDataManager.Unsubscribe("MenuStackData",this.updateIsMainMenu);
          BSUIDataManager.Unsubscribe("RecentActivitiesData",this.onRecentActivitiesDataUpdate);
          BSUIDataManager.Unsubscribe("HUDModeData",this.updateVisibility);
-         removeEventListener(Event.REMOVED_FROM_STAGE,this.removedFromStageHandler);
+         if(this.topLevel)
+         {
+            this.topLevel.removeEventListener("TextChat::ChatPlayerData",this.updateServerPlayers);
+         }
          if(stage)
          {
             stage.removeEventListener(KeyboardEvent.KEY_DOWN,this.keyDownHandler);
@@ -346,6 +353,11 @@ package
          {
             this.hudtools.Shutdown();
          }
+      }
+      
+      public function updateServerPlayers(event:*) : void
+      {
+         this.textChatUsers = event.params;
       }
       
       public function initConfigTimer() : void
@@ -1289,7 +1301,6 @@ package
          {
             return [];
          }
-         this._textChatUsers = this.getTextChatUserList();
          var players:Array = [];
          var playerName:String = "";
          var _campMarkers:* = new Dictionary();
@@ -1402,11 +1413,15 @@ package
       
       public function isTextChatUser(name:String) : Boolean
       {
-         if(name == this.AccountInfoData.data.name || !this._textChatUsers)
+         if(name == this.AccountInfoData.data.name)
          {
             return false;
          }
-         return this._textChatUsers.indexOf(name) != -1;
+         if(this.isTextChat == null)
+         {
+            this.getTextChat();
+         }
+         return this.textChatUsers[name] != null;
       }
       
       public function isValidPlayerToShow(player:Object) : Boolean
@@ -1426,22 +1441,19 @@ package
       
       public function getTextChat() : void
       {
-         if(!this.isHudMenu || !this.topLevel || getTimer() > 20000)
+         if(!this.isHudMenu || !this.topLevel)
          {
+            this.isTextChat = false;
             return;
          }
-         var i:int = this.topLevel.numChildren - 1;
-         while(i >= 0)
+         if(this.topLevel.TextChat != null)
          {
-            if(getQualifiedClassName(this.topLevel.getChildAt(i)) == TITLE_LOADER)
-            {
-               if(getQualifiedClassName(this.topLevel.getChildAt(i).content) == TITLE_TEXTCHAT)
-               {
-                  this.textChat = this.topLevel.getChildAt(i).content;
-                  break;
-               }
-            }
-            i--;
+            this.textChat = this.topLevel.TextChat;
+            this.isTextChat = true;
+         }
+         else
+         {
+            this.isTextChat = false;
          }
       }
       
