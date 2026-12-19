@@ -99,8 +99,6 @@ package
       
       private static const TITLE_HUDMENU:String = "HUDMenu";
       
-      private static const TITLE_TEXTCHAT:String = "TextChat";
-      
       private static const TITLE_LOADER:String = "flash.display::Loader";
       
       private static const TITLE_DELIMITER:String = "<";
@@ -216,8 +214,6 @@ package
       private var separators:Array = [];
       
       private var maxServerPlayers:uint = 0;
-      
-      private var textChat:* = null;
       
       private var isTextChat:* = null;
       
@@ -364,7 +360,21 @@ package
       
       public function updateServerPlayers(event:*) : void
       {
-         this.textChatUsers = event.params;
+         var i:*;
+         try
+         {
+            this.textChatUsers = event.params;
+            for(i in this.textChatUsers)
+            {
+               if(this.textChatUsers[i] == null)
+               {
+                  this.textChatUsers[i] = "";
+               }
+            }
+         }
+         catch(e:*)
+         {
+         }
       }
       
       public function initConfigTimer() : void
@@ -1467,15 +1477,24 @@ package
          return players;
       }
       
+      public function get IsTextChat() : Boolean
+      {
+         if(this.topLevel && this.isTextChat == null)
+         {
+            this.isTextChat = this.topLevel.hasOwnProperty("TextChat");
+         }
+         return this.isTextChat;
+      }
+      
       public function isTextChatUser(name:String) : Boolean
       {
          if(name.length == 0 || name == this.AccountInfoData.data.name)
          {
             return false;
          }
-         if(this.isTextChat == null)
+         if(!this.IsTextChat)
          {
-            this.getTextChat();
+            return false;
          }
          return this.textChatUsers[name] != null;
       }
@@ -1493,37 +1512,6 @@ package
          }
          var index:int = int(ArrayUtils.indexOfCaseInsensitiveString(config.hidePlayers,player.name));
          return index == -1;
-      }
-      
-      public function getTextChat() : void
-      {
-         if(!this.isHudMenu || !this.topLevel)
-         {
-            this.isTextChat = false;
-            return;
-         }
-         if(this.topLevel.TextChat != null)
-         {
-            this.textChat = this.topLevel.TextChat;
-            this.isTextChat = true;
-         }
-         else
-         {
-            this.isTextChat = false;
-         }
-      }
-      
-      public function getTextChatUserList() : Array
-      {
-         if(!this.textChat)
-         {
-            this.getTextChat();
-         }
-         if(this.textChat && this.textChat.TextChatBase_mc && this.textChat.TextChatBase_mc.UserList_mc && this.textChat.TextChatBase_mc.UserList_mc.UserList && this.textChat.TextChatBase_mc.UserList_mc.UserList.UserListArray)
-         {
-            return this.textChat.TextChatBase_mc.UserList_mc.UserList.UserListArray;
-         }
-         return [];
       }
       
       public function isValidHUDMode() : Boolean
