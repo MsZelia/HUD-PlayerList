@@ -23,7 +23,7 @@ package
       
       public static const MOD_NAME:String = "HUDPlayerList";
       
-      public static const MOD_VERSION:String = "1.3.2";
+      public static const MOD_VERSION:String = "1.3.3";
       
       public static const FULL_MOD_NAME:String = MOD_NAME + " " + MOD_VERSION;
       
@@ -215,8 +215,6 @@ package
       
       private var maxServerPlayers:uint = 0;
       
-      private var isTextChat:* = null;
-      
       private var isHudMenu:Boolean = true;
       
       private var isInMainMenu:Boolean = true;
@@ -313,6 +311,7 @@ package
                BSUIDataManager.Subscribe("MenuStackData",this.updateIsMainMenu);
                BSUIDataManager.Subscribe("HUDModeData",this.updateVisibility);
                BSUIDataManager.Subscribe("FriendsListDataCold",this.onFriendsListDataUpdate);
+               BSUIDataManager.Subscribe("AccountInfoData",this.onAccountInfoDataUpdate);
                stage.addEventListener(KeyboardEvent.KEY_DOWN,this.keyDownHandler,false,0,true);
                stage.addEventListener(KeyboardEvent.KEY_UP,this.keyUpHandler,false,0,true);
             }
@@ -335,6 +334,7 @@ package
          BSUIDataManager.Unsubscribe("RecentActivitiesData",this.onRecentActivitiesDataUpdate);
          BSUIDataManager.Unsubscribe("HUDModeData",this.updateVisibility);
          BSUIDataManager.Unsubscribe("FriendsListDataCold",this.onFriendsListDataUpdate);
+         BSUIDataManager.Unsubscribe("AccountInfoData",this.onAccountInfoDataUpdate);
          if(this.topLevel)
          {
             this.topLevel.removeEventListener("TextChat::ChatPlayerData",this.updateServerPlayers);
@@ -507,12 +507,7 @@ package
             }));
             if(this.isInMainMenu)
             {
-               this.maxServerPlayers = 0;
                this._players = [];
-            }
-            else if(prevIsInMainMenu)
-            {
-               this.maxServerPlayers = 0;
             }
          }
          catch(e:Error)
@@ -545,6 +540,17 @@ package
                   i++;
                }
             }
+         }
+         catch(e:*)
+         {
+         }
+      }
+      
+      private function onAccountInfoDataUpdate(event:*) : void
+      {
+         try
+         {
+            this.maxServerPlayers = event.data.isOnPrivateWorld ? MAX_PLAYERS_PRIVATE : MAX_PLAYERS_PUBLIC;
          }
          catch(e:*)
          {
@@ -1477,22 +1483,9 @@ package
          return players;
       }
       
-      public function get IsTextChat() : Boolean
-      {
-         if(this.topLevel && this.isTextChat == null)
-         {
-            this.isTextChat = this.topLevel.hasOwnProperty("TextChat");
-         }
-         return this.isTextChat;
-      }
-      
       public function isTextChatUser(name:String) : Boolean
       {
          if(name.length == 0 || name == this.AccountInfoData.data.name)
-         {
-            return false;
-         }
-         if(!this.IsTextChat)
          {
             return false;
          }
